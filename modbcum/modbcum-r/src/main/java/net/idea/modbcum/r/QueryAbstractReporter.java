@@ -121,6 +121,7 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 
     public Output process(Q query) throws Exception {
 	IBatchStatistics stats = null;
+	Exception failure = null;
 	try {
 	    output = getOutput();
 	    if (isShowHeader())
@@ -134,11 +135,9 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 		batch.setConnection(connection);
 		stats = batch.process(query);
 		if (stats.getRecords(IBatchStatistics.RECORDS_STATS.RECORDS_READ) == 0)
-		    throw new NotFoundException(query.toString());
-		wrapup();
-	    }
-	    return output;
-
+		throw new NotFoundException(query.toString());
+	    wrapup();
+	}
 	} catch (Exception x) {
 	    // TODO smth reasonable for java.io.IOException: An established
 	    // connection was aborted by the software in your host machine
@@ -148,9 +147,9 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 	    } catch (Exception xx) {
 	    }
 	    if (stats != null)
-		throw new BatchProcessingException(x, batch);
+		failure = new BatchProcessingException(x, batch);
 	    else
-		throw x;
+		failure = x;
 
 	} finally {
 	    // never let a failed write (e.g. client aborted the download)
@@ -159,6 +158,10 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 		if (isShowFooter())
 		    footer(output, query);
 	    } catch (Exception x) {
+		if (failure == null)
+		    failure = x;
+		else if (failure != x)
+		    failure.addSuppressed(x);
 	    }
 	    try {
 		if (isAutoCommit())
@@ -175,6 +178,9 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 	    } catch (Exception x) {
 	    }
 	}
+	if (failure != null)
+	    throw failure;
+	return output;
     }
 
     protected AbstractBatchProcessor<IQueryRetrieval<T>, T> createBatch(Q query) {

@@ -24,14 +24,15 @@ The Maven parent POM is **not** at the repo root — it is in [modbcum/pom.xml](
 | `modbcum-r` | Reporters: `QueryReporter` / `QueryAbstractReporter` (query → output stream) |
 | `modbcum-c` | Connections: `DatasourceFactory`, c3p0 pool (`DataSourceC3P0`), config readers |
 
-Build (Java 8 source/target; builds fine on JDK 17):
+Test and build (Java 8 source/target; builds fine on JDK 17):
 
 ```
 cd modbcum
+mvn test
 mvn -DskipTests package
 ```
 
-There are no unit tests in the repo and surefire is configured with `skip=true`.
+Unit tests use JUnit 4 and run by default; they do not require a live database.
 Artifacts deploy to the IdeaConsult Nexus (see `distributionManagement`); releases are
 cut with the maven-release-plugin, so version bumps must update the parent POM **and**
 the `<parent>` section of all six module POMs (or use `mvn versions:set`).
