@@ -120,15 +120,15 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
     }
 
     public Output process(Q query) throws Exception {
-	output = getOutput();
-	if (isShowHeader())
-	    header(output, query);
-
-	batch = createBatch(query);
-	batch.setCloseConnection(closeConnection);
-	batch.setTimeout(getTimeout());
 	IBatchStatistics stats = null;
 	try {
+	    output = getOutput();
+	    if (isShowHeader())
+		header(output, query);
+
+	    batch = createBatch(query);
+	    batch.setCloseConnection(closeConnection);
+	    batch.setTimeout(getTimeout());
 	    if (connection != null) {
 		batch.setProcessorChain(processors);
 		batch.setConnection(connection);
@@ -153,15 +153,21 @@ public abstract class QueryAbstractReporter<T, Q extends IQueryRetrieval<T>, Out
 		throw x;
 
 	} finally {
-	    if (isShowFooter())
-		footer(output, query);
+	    // never let a failed write (e.g. client aborted the download)
+	    // prevent the connection from being returned to the pool
+	    try {
+		if (isShowFooter())
+		    footer(output, query);
+	    } catch (Exception x) {
+	    }
 	    try {
 		if (isAutoCommit())
 		    connection.commit();
 	    } catch (Exception x) {
 	    }
 	    try {
-		batch.close();
+		if (batch != null)
+		    batch.close();
 	    } catch (Exception x) {
 	    }
 	    try {

@@ -18,7 +18,13 @@ public class MySQLSingleConnection<CONTEXT> extends
 	}
 	public synchronized Connection getConnection(String connectionURI)
 			throws AmbitException, SQLException {
-		DriverManager.registerDriver(new com.mysql.jdbc.Driver());
+		// the driver registers itself once on class load; registering a new
+		// instance per call accumulates them forever in DriverManager
+		try {
+			Class.forName("com.mysql.jdbc.Driver");
+		} catch (ClassNotFoundException x) {
+			throw new AmbitException(x);
+		}
 		return DriverManager.getConnection(connectionURI);
 	}
 }

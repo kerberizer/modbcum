@@ -83,11 +83,11 @@ public class ORAQueryExecutor<Q extends IQueryObject> extends QueryExecutor<Q> {
 		System.err.println(x.getMessage() + " " + sresults);
 	    } catch (Exception xx) {
 	    }
+	    closeResultsQuietly(rs);
 	    throw new ProcessorException(this, x);
 	} catch (Throwable x) {
+	    closeResultsQuietly(rs);
 	    throw new ProcessorException(this, x.getMessage());
-	} finally {
-
 	}
 	return rs;
     }

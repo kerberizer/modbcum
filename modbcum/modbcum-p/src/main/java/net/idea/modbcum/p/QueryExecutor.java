@@ -116,14 +116,24 @@ public class QueryExecutor<Q extends IQueryObject> extends StatementExecutor<Q, 
 				logger.log(Level.SEVERE, String.format("%s", x.getMessage()));
 			} catch (Exception xx) {
 			}
+			closeResultsQuietly(rs);
 			throw new ProcessorException(this, x);
 		} catch (Throwable x) {
+			closeResultsQuietly(rs);
 			throw new ProcessorException(this, x.getMessage());
-		} finally {
-			// System.out.println(System.currentTimeMillis()-now + "\t"+
-			// (sresults==null?statement:sresults));
 		}
 		return rs;
+	}
+
+	/**
+	 * The caller only gets to close the results on success; on failure the
+	 * statements would otherwise stay open until the connection is closed.
+	 */
+	protected void closeResultsQuietly(ResultSet rs) {
+		try {
+			closeResults(rs);
+		} catch (Exception x) {
+		}
 	}
 
 	@Override

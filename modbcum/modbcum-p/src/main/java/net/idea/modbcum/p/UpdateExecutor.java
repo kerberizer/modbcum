@@ -123,14 +123,16 @@ public class UpdateExecutor<Q extends IQueryUpdate> extends StatementExecutor<Q,
 		 * http://bugs.mysql.com/bug.php?id=44056 Connector/J claims bug
 		 * to be fixed since 5.1.8 Prepared statements caching back
 		 * again.
-		 * 
+		 *
 		 */
-		// if (target.returnKeys(i))
-		// try { statement.close();} catch (Exception x) {} finally
-		// {statement = null;}
-		// else
 	    	if (isUseCache())
 	    		addStatementToCache(sql[i], statement);
+	    	else if (statement != null)
+	    		// not cached, nobody else will ever close it
+	    		try {
+	    			statement.close();
+	    		} catch (Exception x) {
+	    		}
 	    }
 	}
 	return count;

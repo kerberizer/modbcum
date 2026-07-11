@@ -73,9 +73,14 @@ public abstract class AbstractDBProcessor<Target, Result> extends DefaultAmbitPr
 
 	@Override
 	public void close() throws Exception {
-		if ((connection != null) && (!connection.isClosed()) && isCloseConnection())
-			connection.close();
-		connection = null;
+		try {
+			if ((connection != null) && (!connection.isClosed()) && isCloseConnection()) {
+				logger.log(Level.FINE, String.format("Closing connection %s in %s", connection, getClass().getName()));
+				connection.close();
+			}
+		} finally {
+			connection = null;
+		}
 	}
 
 	/*
